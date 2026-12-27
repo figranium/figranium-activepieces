@@ -91,3 +91,10 @@ test('built-in calls reject malformed credential URLs and non-API paths before s
     }
   } finally { httpClient.sendRequest = original; }
 });
+
+test('schedule code is not present in the public package', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const actionDir = path.resolve(__dirname, '../dist/lib/actions');
+  assert.ok(!fs.readdirSync(actionDir).some(name => name.includes('schedule')));
+});
