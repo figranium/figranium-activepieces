@@ -77,3 +77,17 @@ test('built-in API calls reject a 302 without making another request', async () 
     httpClient.sendRequest = original;
   }
 });
+
+test('built-in calls reject malformed credential URLs and non-API paths before sending', async () => {
+  const original = httpClient.sendRequest;
+  httpClient.sendRequest = async () => assert.fail('must not send credentials');
+  try {
+    for (const [baseUrl, resourceUri] of [
+      ['https://user:pass@figranium.example', '/api/tasks/list'],
+      ['https://figranium.example?x=1', '/api/tasks/list'],
+      ['https://figranium.example', '/api/../admin'],
+    ]) {
+      await assert.rejects(figraniumClient({baseUrl, apiKey:'test-key', method:HttpMethod.GET, resourceUri}));
+    }
+  } finally { httpClient.sendRequest = original; }
+});

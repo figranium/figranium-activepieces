@@ -8,11 +8,11 @@ export const executeTaskAction = createAction({
   auth: figraniumAuth,
   name: 'execute_task',
   displayName: 'Execute Task',
-  description: 'Run a saved Figranium task and return its result',
+  description: 'Run a saved Figranium task or queue it in Cloud',
   audience: 'both',
   aiMetadata: {
     description:
-      'Runs a saved Figranium browser-automation task and returns its result. Use this to trigger an automation on demand with optional runtime variables. Each call starts a new execution, so retries run the task again.',
+      'Runs a saved Figranium Task. Self-hosted servers return the result; Cloud queues an execution and returns its ID, with no runtime variable overrides. Each call starts a new execution, so retries run the task again.',
     idempotent: false,
   },
   props: {
@@ -25,6 +25,7 @@ export const executeTaskAction = createAction({
   },
   async run(context) {
     const { taskId, variables } = context.propsValue;
+    if (!taskId || taskId === '.' || taskId === '..') throw new Error('A valid Task ID is required');
     return figraniumClient({
       baseUrl: context.auth.props.baseUrl,
       apiKey: context.auth.props.apiKey,

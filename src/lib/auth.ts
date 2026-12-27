@@ -1,6 +1,6 @@
 import { PieceAuth, Property } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
-import { figraniumClient } from './common/client';
+import { figraniumClient, FigraniumTaskListResponse } from './common/client';
 
 export const figraniumAuth = PieceAuth.CustomAuth({
   displayName: 'Connection',
@@ -20,12 +20,13 @@ export const figraniumAuth = PieceAuth.CustomAuth({
   },
   validate: async ({ auth }) => {
     try {
-      await figraniumClient({
+      const response = await figraniumClient<FigraniumTaskListResponse>({
         baseUrl: auth.baseUrl,
         apiKey: auth.apiKey,
         method: HttpMethod.GET,
         resourceUri: '/api/tasks/list',
       });
+      if (!response || !Array.isArray(response.tasks)) throw new Error('Invalid task list');
       return { valid: true };
     } catch (e) {
       return {

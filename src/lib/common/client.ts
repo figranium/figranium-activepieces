@@ -17,6 +17,7 @@ export async function figraniumClient<T>({
   body,
   queryParams,
 }: FigraniumRequest): Promise<T> {
+  assertSafeFigraniumApiUrl(baseUrl, resourceUri);
   const response = await httpClient.sendRequest<T>({
     method,
     url: `${baseUrl.replace(/\/+$/, '')}${resourceUri}`,
@@ -30,6 +31,9 @@ export async function figraniumClient<T>({
   });
   if (response.status >= 300 && response.status < 400) {
     throw new Error('Figranium authenticated API requests do not follow redirects');
+  }
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`Figranium API returned HTTP ${response.status}`);
   }
   return response.body;
 }
