@@ -98,3 +98,32 @@ test('schedule code is not present in the public package', () => {
   const actionDir = path.resolve(__dirname, '../dist/lib/actions');
   assert.ok(!fs.readdirSync(actionDir).some(name => name.includes('schedule')));
 });
+
+test('the actual custom action normalizes its URL and refuses redirect/routing overrides', async () => {
+  const { figranium } = require('../dist/index.js');
+  const action = figranium.actions().custom_api_call;
+  const original = httpClient.sendRequest;
+  let calls = 0;
+  httpClient.sendRequest = async (request) => {
+    calls++;
+    assert.equal(request.url, 'https://figranium.example/proxy/api/tasks/list');
+    assert.equal(request.followRedirects, false);
+    assert.equal(request.headers['x-api-key'], 'synthetic-key');
+    return { status: 200, body: {tasks:[]}, headers:{} };
+  };
+  const context = {
+    auth: {props:{baseUrl:'https://figranium.example/proxy',apiKey:'synthetic-key'}},
+    propsValue:{url:{url:'/api/tasks/list'},method:HttpMethod.GET,headers:{},queryParams:{},body_type:'none'},
+  };
+  try {
+    await action.run(context);
+    assert.equal(calls,1);
+    for (const followRedirects of [true,'true','false',1]) {
+      await assert.rejects(action.run({...context,propsValue:{...context.propsValue,followRedirects}}), /cannot follow redirects/);
+    }
+    for (const header of ['Host','AUTHORIZATION','X-API-KEY','X-Forwarded-Host','Proxy-Authorization']) {
+      await assert.rejects(action.run({...context,propsValue:{...context.propsValue,headers:{[header]:'example'}}}), /cannot be overridden/);
+    }
+    assert.equal(calls,1);
+  } finally { httpClient.sendRequest = original; }
+});

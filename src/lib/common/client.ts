@@ -39,7 +39,7 @@ export async function figraniumClient<T>({
 }
 
 /** Validate a custom API target before adding the connection's scoped API key. */
-export function assertSafeFigraniumApiUrl(baseUrl: string, target: unknown): void {
+export function assertSafeFigraniumApiUrl(baseUrl: string, target: unknown): string {
   if (typeof target !== 'string' || !target || target.trim() !== target) {
     throw new Error('A Figranium API URL is required');
   }
@@ -59,6 +59,7 @@ export function assertSafeFigraniumApiUrl(baseUrl: string, target: unknown): voi
   if (destination.origin !== base.origin || destination.username || destination.password || !destination.pathname.startsWith(apiPrefix)) {
     throw new Error('Custom API calls must target the configured Figranium server under /api/');
   }
+  return destination.toString();
 }
 
 

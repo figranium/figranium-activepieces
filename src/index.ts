@@ -12,7 +12,7 @@ const baseCustomApiCallAction = createCustomApiCallAction({
   baseUrl: (auth) => (auth ? auth.props.baseUrl : ''),
   authMapping: async (auth, propsValue) => {
     assertSafeFigraniumApiUrl(auth.props.baseUrl, propsValue['url']?.['url']);
-    if (propsValue['followRedirects'] === true) {
+    if (propsValue['followRedirects'] !== false && propsValue['followRedirects'] != null) {
       throw new Error('Authenticated Figranium API calls cannot follow redirects');
     }
     return { 'x-api-key': auth.props.apiKey };
@@ -30,10 +30,21 @@ const safeCustomApiCallAction = createAction({
   requireAuth: baseCustomApiCallAction.requireAuth,
   errorHandlingOptions: baseCustomApiCallAction.errorHandlingOptions,
   audience: 'human',
-  run: async (context) => baseCustomApiCallAction.run({
-    ...context,
-    propsValue: { ...context.propsValue, followRedirects: context.propsValue.followRedirects ?? false },
-  }),
+  run: async (context) => {
+    const { propsValue } = context;
+    if (propsValue.followRedirects !== false && propsValue.followRedirects != null) {
+      throw new Error('Authenticated Figranium API calls cannot follow redirects');
+    }
+    const target = assertSafeFigraniumApiUrl(context.auth.props.baseUrl, propsValue.url?.url);
+    const forbiddenHeaders = /^(host|authorization|proxy-authorization|x-api-key|x-forwarded-host)$/i;
+    if (Object.keys(propsValue.headers ?? {}).some(name => forbiddenHeaders.test(name.trim()))) {
+      throw new Error('Connection authentication and routing headers cannot be overridden');
+    }
+    return baseCustomApiCallAction.run({
+      ...context,
+      propsValue: { ...propsValue, url: {url: target}, followRedirects: false },
+    });
+  },
 });
 
 export const figranium = createPiece({
